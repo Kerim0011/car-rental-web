@@ -1,24 +1,26 @@
-
 import React, { useState } from "react";
 import { Form, Input, Button, Card, Typography, message } from "antd";
-import { createUserWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../services/firebase";
 import { LockOutlined, MailOutlined, UserOutlined } from "@ant-design/icons";
 import { FaCarSide } from "react-icons/fa";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { registerUser } from "../services/auth"; 
 
 const { Title, Text } = Typography;
 
 const Register = () => {
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
   const onFinish = async (values) => {
-    const { email, password } = values;
+    const { name, email, password } = values;
+    const role = "customer";
     setLoading(true);
+
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      const user = await registerUser(email, password, name, role);
       message.success("Registration successful!");
-      console.log("User created:", auth.currentUser);
+      console.log("User created and saved in Firestore:", user);
+      navigate("/"); 
     } catch (error) {
       message.error(error.message);
     } finally {
@@ -57,6 +59,14 @@ const Register = () => {
 
         <Form layout="vertical" onFinish={onFinish}>
           <Form.Item
+            label="Name"
+            name="name"
+            rules={[{ required: true, message: "Please enter your name" }]}
+          >
+            <Input prefix={<UserOutlined />} placeholder="Enter your name" />
+          </Form.Item>
+
+          <Form.Item
             label="Email"
             name="email"
             rules={[{ required: true, message: "Please enter your email" }]}
@@ -86,9 +96,7 @@ const Register = () => {
                   if (!value || getFieldValue("password") === value) {
                     return Promise.resolve();
                   }
-                  return Promise.reject(
-                    new Error("Passwords do not match!")
-                  );
+                  return Promise.reject(new Error("Passwords do not match!"));
                 },
               }),
             ]}

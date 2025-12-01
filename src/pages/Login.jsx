@@ -1,24 +1,35 @@
-
 import React, { useState } from "react";
 import { Form, Input, Button, Card, Typography, message } from "antd";
 import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../services/firebase";
+import { auth, db } from "../services/firebase"; 
 import { LockOutlined, MailOutlined } from "@ant-design/icons";
 import { FaCarSide } from "react-icons/fa";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom"; 
+import { doc, getDoc } from "firebase/firestore";
+
 
 const { Title, Text } = Typography;
 
 const Login = () => {
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate(); 
 
   const onFinish = async (values) => {
     const { email, password } = values;
     setLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      
+      const userDoc = await getDoc(doc(db, "Users", user.uid));
+      const userData = userDoc.data();
+      console.log("Logged in user data:", userData);
+
       message.success("Login successful!");
-      console.log("User logged in:", auth.currentUser);
+
+      
+      navigate("/");
     } catch (error) {
       message.error(error.message);
     } finally {
@@ -29,7 +40,8 @@ const Login = () => {
   return (
     <div
       style={{
-        background: "url('https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat",
+        background:
+          "url('https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat",
         height: "100vh",
         display: "flex",
         justifyContent: "center",
